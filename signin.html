@@ -1,0 +1,22 @@
+import Redis from "ioredis";
+
+const redis = new Redis(process.env.UPSTASH_REDIS_URL);
+
+export default async function handler(req, res) {
+  const auth = req.headers.authorization || '';
+  const correctKey = process.env.ADMIN_KEY;
+
+  if (auth !== `Bearer ${correctKey}`) {
+    return res.status(401).json({ ok: false, message: "Unauthorized" });
+  }
+
+  const keys = await redis.lrange("login:recent", 0, 99);
+  const entries = [];
+
+  for (const k of keys) {
+    const val = await redis.get(k);
+    if (val) entries.push(JSON.parse(val));
+  }
+
+  res.json({ count: entries.length, entries });
+}
